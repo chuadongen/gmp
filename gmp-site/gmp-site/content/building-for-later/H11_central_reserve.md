@@ -13,9 +13,9 @@ Every member has a Central Reserve. It is made up of separate reserves, each wit
 
 | Reserve | When you have it | What it is for |
 |---|---|---|
-| Ordinary Reserve | From your first contribution | Everyday long-term savings, including a home (Housing Board rules apply) |
+| Ordinary Reserve | From your first contribution | Everyday long-term savings, including paying for a home |
 | Special Reserve | From your first contribution until you turn 55 | Saving for retirement |
-| Care Reserve | From your first contribution | Healthcare (Health Ministry rules apply) |
+| Care Reserve | From your first contribution | Medical bills and health insurance |
 | Retirement Reserve | From your 55th birthday | Your income in retirement |
 
 ## How money gets in

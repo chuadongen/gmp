@@ -26,9 +26,12 @@ You are building the website for **GMP (Government Money Place)**, a fictional n
 | Starting out | starting-out | Your LearnFuture Account and how to use it. |
 | My work changed | my-work-changed | Income support between jobs. |
 | Building for later | building-for-later | Your Central Reserve, contributions and interest. |
+| Owning a home | owning-a-home | Using your savings to buy and pay for a home. |
+| Paying for healthcare | paying-for-healthcare | Hospital bills, outpatient care and national health insurance. |
 | Nearing retirement | nearing-retirement | Turning 55, withdrawals and income for life. |
 | Looking after your people | looking-after-your-people | Nominations and what happens when a member dies. |
 | Moving on | moving-on | Leaving the Goodlands. |
+| For employers | for-employers | Contributing for your employees and paying on time. |
 | Rules & Numbers | rules-and-numbers | How our rules work, the Policy Rules Register, and key terms. |
 | Ask GMP | ask-gmp | Common questions, contact details and appeals. |
 | News | news | Announcements from GMP. |

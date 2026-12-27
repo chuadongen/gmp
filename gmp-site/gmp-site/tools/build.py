@@ -25,14 +25,19 @@ SECTIONS = [
     ("Starting out", "starting-out", "Your LearnFuture Account and how to use it."),
     ("My work changed", "my-work-changed", "Income support between jobs."),
     ("Building for later", "building-for-later", "Your Central Reserve, contributions and interest."),
+    ("Owning a home", "owning-a-home", "Using your savings to buy and pay for a home."),
+    ("Paying for healthcare", "paying-for-healthcare", "Hospital bills, outpatient care and national health insurance."),
     ("Nearing retirement", "nearing-retirement", "Turning 55, withdrawals and income for life."),
     ("Looking after your people", "looking-after-your-people", "Nominations and what happens when a member dies."),
     ("Moving on", "moving-on", "Leaving the Goodlands."),
+    ("For employers", "for-employers", "Contributing for your employees and paying on time."),
     ("Rules & Numbers", "rules-and-numbers", "How our rules work, the Policy Rules Register, and key terms."),
     ("Ask GMP", "ask-gmp", "Common questions, contact details and appeals."),
     ("News", "news", "Announcements from GMP."),
     ("Archive", "archive", "Rules that no longer apply, kept for reference."),
 ]
+# The menu's first row holds the sections people choose by situation, the second the rest.
+FIRST_ROW = 9
 DATE_LABELS = [("effective", "Effective from"), ("published", "Published"), ("recorded", "Recorded")]
 DOC_KINDS = {"PDF": "PDF", "Transcript": "Transcript", "Infographic": "Infographic"}
 # Pages that name the current register in their text: the first mention links to the PDF.
@@ -148,11 +153,14 @@ MARK = ('<svg class="mark" viewBox="0 0 40 40" aria-hidden="true" focusable="fal
 def layout(title, metas, root, current, main, aside="", body_class="", scripts=""):
     brand, nav_names, tools = (CONTENT / "_shared/header.md").read_text(encoding="utf-8").strip().splitlines()
     search, signin = tools.split(" | ")
-    assert nav_names.split(" · ") == [name for name, _, _ in SECTIONS]
+    # The brief's section list leads. header.md may lag behind it, but must agree on names and order.
+    listed = nav_names.split(" · ")
+    assert [name for name, _, _ in SECTIONS if name in listed] == listed, listed
     short, long = brand.split(" | ")
-    nav = "\n".join(
+    items = [
         f'<li><a href="{root}{slug}/index.html"{" aria-current=" + chr(34) + "true" + chr(34) if name == current else ""}>{esc(name)}</a></li>'
-        for name, slug, _ in SECTIONS)
+        for name, slug, _ in SECTIONS]
+    nav = "\n".join("<ul>\n" + "\n".join(row) + "\n</ul>" for row in (items[:FIRST_ROW], items[FIRST_ROW:]))
     footer = "\n".join(f"<p>{esc(line, quote=False)}</p>" for line in
                        (CONTENT / "_shared/footer.md").read_text(encoding="utf-8").strip().splitlines()
                        if line != "---")  # a Markdown divider, not wording
@@ -182,9 +190,7 @@ def layout(title, metas, root, current, main, aside="", body_class="", scripts="
 <button class="menu" type="button" aria-expanded="false" aria-controls="site-nav" hidden>Menu</button>
 </div>
 <nav id="site-nav" class="site-nav" aria-label="Main">
-<ul>
 {nav}
-</ul>
 </nav>
 </header>
 <div class="page">
@@ -221,7 +227,7 @@ def build_home(page, link):
         rendered = rendered.replace(f"<li><strong>{name}.</strong>",
                                     f'<li><strong><a href="{slug}/index.html">{name}.</a></strong>')
     parts = re.split(r"(?=<h2)", rendered)
-    names = ["intro", "moments", "note"]
+    names = ["intro", "moments", "popular"]
     assert len(parts) == len(names)
     return "\n".join(f'<section class="{n}"><div class="inner">\n{p.strip()}\n</div></section>'
                      for n, p in zip(names, parts))

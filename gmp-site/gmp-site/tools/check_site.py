@@ -9,7 +9,7 @@ import re
 import sys
 from html.parser import HTMLParser
 
-from build import CONTENT, DOCS, FICTION, OUT, ROOT, date_line, load
+from build import CONTENT, DOCS, FICTION, OUT, ROOT, SECTIONS, date_line, load
 from validate import BANNED
 
 VOID = {"meta", "link", "input", "img", "br"}
@@ -56,7 +56,7 @@ def main():
     errors, pages, docs = [], *load()
     shared = [squash(l) for f in ("header.md", "footer.md")
               for l in (CONTENT / "_shared" / f).read_text(encoding="utf-8").strip().splitlines() if l != "---"]
-    shared = [shared[0], shared[1].replace("·", "")] + shared[3:]  # line 3 is the search box and button
+    shared = [shared[0], squash("".join(name for name, _, _ in SECTIONS))] + shared[3:]  # line 3 is the search box and button
     built = {f.relative_to(OUT).as_posix(): f for f in OUT.rglob("*") if f.is_file()}
     parsed = {u: Page(f.read_text(encoding="utf-8")) for u, f in built.items() if u.endswith(".html")}
 

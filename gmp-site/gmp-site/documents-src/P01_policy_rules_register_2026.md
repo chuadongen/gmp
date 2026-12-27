@@ -140,9 +140,48 @@ Jobseeker Bridge payments are not declared earnings and do not count as contribu
 
 8.2 Appeals against any decision must be lodged within 30 days of the decision.
 
+### Table 9. Housing
+
+9.1 Ordinary Reserve savings may be used for the downpayment, housing loan instalments, stamp duty and legal fees for a home that qualifies under the rules of the Goodlands Housing Board, and for a loan to construct a house. Usage limits depend on the property's value and remaining lease.
+
+9.2 On sale of the property, the member shall refund the amount used plus accrued interest at the Ordinary Reserve rate. Where the sale is at market value and net proceeds after the outstanding loan are insufficient, the refund is limited to those proceeds.
+
+9.3 Refunds are credited to the Ordinary Reserve for members below 55. For members aged 55 and above, refunds are first credited to the Retirement Reserve up to the Full Reserve Sum and the balance to the Ordinary Reserve.
+
+### Table 10. Healthcare
+
+| Item | Rule |
+|---|---|
+| Basic Care Sum (members below 65) | $79,000 for 2026; fixed for life at age 65 |
+| Contributions above Basic Care Sum | Credited to other reserves |
+| Hospital stay | $1,130 per day for first 2 days; $400 per day thereafter |
+| Inpatient psychiatric treatment | $1,130 per day for first 2 days; $230 per day thereafter |
+| Day surgery | $830 per day |
+| Surgical operations | $240 to $5,290 per operation, by procedure |
+| Long-term Conditions Programme | $500 per year; $700 per year for complex conditions |
+| Flexi-Care‡ | $300 per patient per year, members aged 60 and above |
+| LongCare Life monthly payout | $689 (2026) |
+
+Care Reserve savings may be used for the member and approved family members§.
+
+‡ Member's own Care Reserve, or that of a spouse aged 60 or above.
+§ Spouse, children and parents of any nationality; grandparents and siblings only if citizens or permanent residents.
+
+### Table 11. Employers
+
+| Item | Rule |
+|---|---|
+| Contributions due | Last day of the month of the wages |
+| Enforcement | If unpaid by the 14th of the following month (next working day if a weekend or public holiday) |
+| Late payment interest | 1.5% per month from the day after the due date; minimum $5 |
+| Employee share | May be recovered from the employee's wages; employer share may not |
+| Composition | Up to $1,000 per offence |
+| Court fines | First offence $1,000 to $5,000 and/or up to 6 months' imprisonment; repeat offence $2,000 to $10,000 and/or up to 12 months |
+
 ### Schedule A. Announced changes
 
 | Change | Applies from |
 |---|---|
 | 4% minimum on Special, Care and Retirement Reserves extended to 31 Dec 2027 | 1 Jan 2027 |
 | Reserve sums for members turning 55 in 2027: Basic $114,100; Full $228,200; Enhanced $456,400 | Members turning 55 in 2027 |
+| LongCare Life monthly payout rises to $717 | 1 Jan 2027 |

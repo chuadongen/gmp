@@ -25,4 +25,4 @@ Into your Special Reserve, or your Retirement Reserve if you are 55 or above.
 Yes. From the month after you turn 55, your total rate goes from 37% to 34%.
 
 **Can I use my Care Reserve to pay for my parents' hospital bill?**
-Care Reserve spending rules are set by the Goodlands Health Ministry. Please check with them.
+Yes. Parents are approved family members. [Paying hospital bills](H36)

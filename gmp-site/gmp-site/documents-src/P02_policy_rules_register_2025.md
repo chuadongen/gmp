@@ -44,3 +44,7 @@ Rate 40% of AMDE (employees), 30% of AMDE (self-employed); cap $1,400 per month;
 ### Table 7. LearnFuture Account (from 1 July 2025)
 
 Personal deposits up to $1,000 per calendar year.
+
+### Table 10. Healthcare
+
+Basic Care Sum (members below 65): $75,500 for 2025.
