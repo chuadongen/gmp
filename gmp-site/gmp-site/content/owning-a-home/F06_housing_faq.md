@@ -13,7 +13,7 @@ tier: 3
 Yes. Stamp duty and legal fees for your purchase can be paid from your Ordinary Reserve.
 
 **How do I know if the flat I like qualifies?**
-Check with the Goodlands Housing Board. It decides which homes qualify.
+Check with the [Goodlands Housing Board](X08). It decides which homes qualify.
 
 **I'm selling my flat. How much do I have to put back?**
 You put back the amount you used from your Ordinary Reserve.
@@ -22,4 +22,4 @@ You put back the amount you used from your Ordinary Reserve.
 First into your Retirement Reserve, up to your Full Reserve Sum, then into your Ordinary Reserve.
 
 **Can I repay early?**
-Yes, through a voluntary housing refund in my GMP.
+Yes, through a voluntary housing refund in [my GMP](X01).

@@ -18,7 +18,7 @@ You can use your LearnFuture Account with any approved provider on our public re
 
 ## How to pay
 
-Choose "Pay with LearnFuture" when you sign up with an approved provider, then confirm the payment in my GMP.
+Choose "Pay with LearnFuture" when you sign up with an approved provider, then confirm the payment in [my GMP](X01).
 
 ## Not sure if a provider is approved?
 

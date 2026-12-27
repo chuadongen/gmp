@@ -23,4 +23,4 @@ GMP will never ask for your GoodPass password or one-time code.
 |---|---|
 | Helpline | 0700 466 7000, Monday to Friday, 08:30 to 17:30 Goodlands time |
 | Email | help@gmp.example |
-| Online | Sign in to my GMP to send us a message about your account |
+| Online | Sign in to [my GMP](X01) to send us a message about your account |

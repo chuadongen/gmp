@@ -21,7 +21,7 @@ All contributions in a calendar year, compulsory and voluntary together, can add
 
 ## How to contribute
 
-Sign in to my GMP and choose "Make a voluntary contribution". You can pay once or set up a monthly payment.
+Sign in to [my GMP](X01) and choose "Make a voluntary contribution". You can pay once or set up a monthly payment.
 
 ## Why it can matter later
 

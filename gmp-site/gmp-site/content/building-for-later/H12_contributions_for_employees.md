@@ -36,4 +36,4 @@ The total is shared between your reserves. Younger members get more in their Ord
 
 ## Earning $750 or less?
 
-Lower rates apply. Your employer can find them in our employer guide.
+Lower rates apply. Your employer can find them in our [employer guide](X09).

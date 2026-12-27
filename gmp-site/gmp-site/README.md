@@ -39,4 +39,6 @@ python -X utf8 tools/validate.py
 - Crawl `dist/` only. Never point it at the repository root, because `design/` holds the answer key.
 - Take page text from `<main>`. The banner, menus, page lists and footer sit outside it.
 - Page details (asset ID, status, dates, tier) are in the `gmp:` meta tags.
+- Four long pages (H15, H29, H36, H40) use tabs. All tab text is in the HTML, one `<section class="panel">` per tab, so a crawler needs no browser. They also carry notices, related articles and a feedback row, as real sites do.
+- `services/` holds placeholder pages (`gmp:type` is `Placeholder`) for sign-in, calculators and other agencies. They are where the bot should send people, not a source of rules.
 - Skip `search.html`. It is marked `noindex`.

@@ -48,6 +48,22 @@ H01 (`content/home/`) is the home page. Each section gets an index page listing 
 | Transcript | Linked document in `public/documents/`, listed on its section page |
 | PDF | Linked document in `public/documents/` |
 | Infographic | Image with short alt text; its OCR text file sits beside it |
+| Placeholder | A plain stand-in page (in `content/services/`) for my GMP sign-in, calculators, the Employer Guide and other agencies' websites. Render it simply. **Never add forms, input fields or anything that collects details.** Not listed in the navigation; reached by links only. |
+
+## Page elements to build
+
+Some long pages (H15, H29, H36, H40) use these Markdown conventions. Render them as described, and keep all their text in the HTML so a crawler can read it.
+
+| In the Markdown | Render as |
+|---|---|
+| A blockquote starting `> **Notice.**` at the top | A coloured notice banner above the page content |
+| `On this page: A · B · C` | A row of tab labels or jump links |
+| Headings `## Tab: Name` | Tabs. Every tab's content must be present in the HTML, shown or hidden with CSS or JavaScript, not loaded later |
+| `### Related articles` with dated items | A "Related articles" card list |
+| `## Tab: FAQs` link lists | FAQ links |
+| `Was this page helpful? Yes · No` and `Share · Print` | A small feedback widget and share or print buttons. They can be non-functional and must not collect anything |
+
+The header's "Sign in to my GMP" button links to the X01 placeholder page.
 
 ## Look and voice
 

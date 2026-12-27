@@ -8,7 +8,8 @@ async function pageText(page) {
   if (!response.ok) throw new Error(page.url);
   const doc = new DOMParser().parseFromString(await response.text(), "text/html");
   const body = doc.querySelector("article") || doc.querySelector("main");
-  return [...body.querySelectorAll("h2, p:not(.date), li, tr")]
+  body.querySelectorAll(".tabs, .page-tools").forEach((el) => el.remove());
+  return [...body.querySelectorAll("h2, h3, p:not(.date, li p), li, tr")]
     .map((el) => (el.matches("tr") ? [...el.cells].map((c) => c.textContent).join(" ") : el.textContent))
     .join(" ").replace(/\s+/g, " ");
 }

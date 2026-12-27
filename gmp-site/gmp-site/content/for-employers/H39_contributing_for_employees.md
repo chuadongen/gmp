@@ -21,8 +21,8 @@ The rates depend on your employee's age. [Contribution rates](H12)
 
 - Contributions are worked out on monthly earnings of up to $8,000.
 - Over a calendar year, contributions are worked out on total earnings of up to $102,000, including bonuses.
-- Lower rates apply to employees earning $750 or less a month, and to permanent residents in their first two years. See the Employer Guide.
+- Lower rates apply to employees earning $750 or less a month, and to permanent residents in their first two years. See the [Employer Guide](X09).
 
 ## Paying
 
-Pay every month through my GMP for Employers. [Paying on time](H40)
+Pay every month through [my GMP for Employers](X01). [Paying on time](H40)

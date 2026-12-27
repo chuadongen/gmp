@@ -21,7 +21,7 @@ Your Ordinary, Special, Care and Retirement Reserves, any unused Reserve LIFT ba
 
 ## How to nominate
 
-1. Sign in to my GMP with GoodPass.
+1. Sign in to [my GMP](X01) with GoodPass.
 2. Choose "Make a nomination".
 3. Name each person and their share. Shares must be whole percentages that add up to 100%.
 

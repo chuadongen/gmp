@@ -7,6 +7,7 @@ unchanged, no real-world names appear, and nothing from design/ is present.
 """
 import re
 import sys
+from collections import Counter
 from html.parser import HTMLParser
 
 from build import CONTENT, DOCS, FICTION, OUT, ROOT, SECTIONS, date_line, load
@@ -18,7 +19,7 @@ VOID = {"meta", "link", "input", "img", "br"}
 class Page(HTMLParser):
     def __init__(self, text):
         super().__init__()
-        self.stack, self.all, self.body, self.links, self.ids, self.meta = [], [], [], [], set(), {}
+        self.stack, self.all, self.body, self.links, self.ids, self.meta = [], [], [], [], Counter(), {}
         self.feed(text)
 
     def handle_starttag(self, tag, attrs):
@@ -27,7 +28,7 @@ class Page(HTMLParser):
             self.stack.append((tag, a.get("class")))
         self.links += [a[k] for k in ("href", "src", "action") if a.get(k)]
         if "id" in a:
-            self.ids.add(a["id"])
+            self.ids[a["id"]] += 1
         if a.get("name", "").startswith("gmp:"):
             self.meta[a["name"][4:]] = a["content"]
 
@@ -42,12 +43,13 @@ class Page(HTMLParser):
 
 
 def squash(text):
-    return re.sub(r"\s+", "", text)
+    return re.sub(r"[\s·]+", "", text)  # "·" only separates items, and buttons or tabs replace it
 
 
 def source_text(body):
     body = re.sub(r"^\|[-| ]+\|$", "", body, flags=re.M)
     body = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", body)
+    body = re.sub(r"^## Tab: ", "", body, flags=re.M)
     body = re.sub(r"^(#+ |- |\d+\. |> )", "", body, flags=re.M)
     return squash(re.sub(r"[*|]", "", body))
 
@@ -69,6 +71,7 @@ def main():
         if date_line(page["meta"]) not in "".join(got.all):
             errors.append(f"{page['url']}: date line missing")
     for url, page in parsed.items():
+        errors += [f"{url}: id {i} used {n} times" for i, n in page.ids.items() if n > 1]
         text = squash("".join(page.all))
         for want in [squash(FICTION), *shared]:
             if want not in text:

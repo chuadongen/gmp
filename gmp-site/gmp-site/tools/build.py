@@ -41,7 +41,11 @@ FIRST_ROW = 9
 DATE_LABELS = [("effective", "Effective from"), ("published", "Published"), ("recorded", "Recorded")]
 DOC_KINDS = {"PDF": "PDF", "Transcript": "Transcript", "Infographic": "Infographic"}
 # Pages that name the current register in their text: the first mention links to the PDF.
-REGISTER_MENTIONS = {"H02", "H12", "H29"}
+REGISTER_MENTIONS = {"H02", "H12"}
+SERVICES = "services"  # placeholder pages: reached by links only, never in the menu
+SIGN_IN = "X01"
+# Long pages end with this row. Its buttons do nothing and collect nothing.
+PAGE_TOOLS = "Was this page helpful? Yes · No\n\nShare · Print"
 esc = html.escape
 
 
@@ -64,7 +68,7 @@ def slugify(text):
 def inline(text, link):
     text = esc(text, quote=False)
     text = re.sub(r"\[([^\]]+)\]\(([^)]+)\)",
-                  lambda m: f'<a href="{esc(link(m[2]))}">{m[1]}</a>', text)
+                  lambda m: f'<a href="{esc(link(m[2], html.unescape(m[1])))}">{m[1]}</a>', text)
     text = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", text)
     return re.sub(r"\*(.+?)\*", r"<em>\1</em>", text)
 
@@ -79,33 +83,69 @@ def table(lines, fmt):
             f"<tbody>\n{body}</tbody></table></div>")
 
 
+def card(item, fmt):
+    """One related article: "*date* · **Title.** Summary [Read more](ID)"."""
+    m = re.fullmatch(r"\*(.+?)\* · (?:\*\*(.+?)\*\* ?)?(.*?) ?(\[Read more\]\(\w+\))", item)
+    assert m, item
+    label, title, summary, more = m.groups()
+    more = fmt(more).replace("<a ", f'<a aria-label="Read more: {esc(title or summary)}" ', 1)
+    return (f'<li><span class="note">{fmt(label)}</span>\n'
+            + (f"<strong>{fmt(title)}</strong>\n" if title else "")
+            + (f"<p>{fmt(summary)}</p>\n" if summary else "") + f"{more}</li>")
+
+
 def markdown(body, link, faq=False):
     """Render the small Markdown subset that content/ uses. Fails on anything else."""
     fmt = lambda s: inline(s, link)
-    out = []
+    out, heading = [], None
     for block in re.split(r"\n\s*\n", body):
         lines = block.strip("\n").splitlines()
         first = lines[0]
         question = re.fullmatch(r"\*\*(.+?)\*\*", first)
         if m := re.match(r"(#{1,3}) (.+)", first):
             assert len(lines) == 1, block
-            n = len(m[1])
+            n, heading = len(m[1]), m[2]
             out.append(f'<h{n} id="{slugify(m[2])}">{fmt(m[2])}</h{n}>')
         elif first.startswith("|"):
             out.append(table(lines, fmt))
         elif first.startswith("> "):
-            out.append("<blockquote><p>" + fmt(" ".join(l.lstrip("> ") for l in lines)) + "</p></blockquote>")
+            notice = ' class="notice"' if first.startswith("> **Notice.**") else ""
+            out.append(f"<blockquote{notice}><p>" + fmt(" ".join(l.lstrip("> ") for l in lines)) + "</p></blockquote>")
         elif re.match(r"- |\d+\. ", first):
             tag = "ul" if first.startswith("- ") else "ol"
             marker = r"- " if tag == "ul" else r"\d+\. "
             assert all(re.match(marker, l) for l in lines), block
-            items = "\n".join(f"<li>{fmt(re.sub('^' + marker, '', l))}</li>" for l in lines)
+            texts = [re.sub("^" + marker, "", l) for l in lines]
+            if heading == "Related articles":
+                out.append('<ul class="cards">\n' + "\n".join(card(t, fmt) for t in texts) + "\n</ul>")
+                continue
+            items = "\n".join(f"<li>{fmt(t)}</li>" for t in texts)
             out.append(f"<{tag}>\n{items}\n</{tag}>")
         elif faq and question:
             out.append(f'<h2 class="question" id="{slugify(question[1])}">{fmt(question[1])}</h2>\n'
                        f"<p>{fmt(' '.join(lines[1:]))}</p>")
         else:
             out.append(f"<p>{fmt(' '.join(lines))}</p>")
+    return "\n".join(out)
+
+
+def tabbed(body, link):
+    """Render a long page. Every tab's content is in the HTML; site.js only shows and hides it."""
+    assert body.endswith(PAGE_TOOLS), body[-80:]
+    head, *tabs = re.split(r"^## Tab: ", body[:-len(PAGE_TOOLS)].strip(), flags=re.M)
+    tabs = [t.split("\n", 1) for t in tabs]
+    names = [name for name, _ in tabs]
+    head, listed = head.strip().rsplit("\n\nOn this page: ", 1)
+    assert listed.split(" · ") == names, (listed, names)
+    out = [markdown(head, link), '<div class="tabs">', '<p id="tabs-label">On this page:</p>',
+           '<div class="tab-row" aria-labelledby="tabs-label">',
+           *[f'<a href="#{slugify(n)}">{esc(n)}</a>' for n in names], "</div>", "</div>"]
+    for name, text in tabs:
+        out.append(f'<section class="panel" id="{slugify(name)}">\n<h2>{esc(name)}</h2>\n'
+                   f"{markdown(text.strip(), link)}\n</section>")
+    out.append('<div class="page-tools">\n<p>Was this page helpful? <button type="button">Yes</button> '
+               '<button type="button">No</button></p>\n<p><button type="button">Share</button> '
+               '<button type="button">Print</button></p>\n</div>')
     return "\n".join(out)
 
 
@@ -118,9 +158,10 @@ def load():
         meta, body = read(path)
         aid, stem = path.stem.split("_", 1)
         home = path.parent.name == "home"
-        assert home or slugs[meta["section"]] == path.parent.name, path
+        service = path.parent.name == SERVICES
+        assert home or service or slugs[meta["section"]] == path.parent.name, path
         url = "index.html" if home else f"{path.parent.name}/{stem.replace('_', '-')}.html"
-        pages[aid] = {"meta": meta, "body": body, "url": url, "home": home}
+        pages[aid] = {"meta": meta, "body": body, "url": url, "home": home, "service": service}
     for path in sorted((ROOT / "documents-src").glob("[A-Z][0-9]*.md")):
         meta, _ = read(path)
         aid = meta["asset_id"]
@@ -150,12 +191,10 @@ MARK = ('<svg class="mark" viewBox="0 0 40 40" aria-hidden="true" focusable="fal
         '<path d="M20 20V40M12 21Q9 30 3 40M28 21Q31 30 37 40" stroke="#0f4a3c" stroke-width="2.2" fill="none"/></svg>')
 
 
-def layout(title, metas, root, current, main, aside="", body_class="", scripts=""):
+def layout(title, metas, root, current, main, signin_url, aside="", body_class="", scripts=""):
     brand, nav_names, tools = (CONTENT / "_shared/header.md").read_text(encoding="utf-8").strip().splitlines()
     search, signin = tools.split(" | ")
-    # The brief's section list leads. header.md may lag behind it, but must agree on names and order.
-    listed = nav_names.split(" · ")
-    assert [name for name, _, _ in SECTIONS if name in listed] == listed, listed
+    assert nav_names.split(" · ") == [name for name, _, _ in SECTIONS], nav_names
     short, long = brand.split(" | ")
     items = [
         f'<li><a href="{root}{slug}/index.html"{" aria-current=" + chr(34) + "true" + chr(34) if name == current else ""}>{esc(name)}</a></li>'
@@ -186,7 +225,7 @@ def layout(title, metas, root, current, main, aside="", body_class="", scripts="
 <input type="search" name="q" aria-label="{esc(search)}" placeholder="{esc(search)}">
 <button type="submit" aria-label="{esc(search)}"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l5 5"/></svg></button>
 </form>
-<button class="signin" type="button">{esc(signin)}</button>
+<a class="signin" href="{root}{signin_url}">{esc(signin)}</a>
 <button class="menu" type="button" aria-expanded="false" aria-controls="site-nav" hidden>Menu</button>
 </div>
 <nav id="site-nav" class="site-nav" aria-label="Main">
@@ -269,15 +308,28 @@ def build():
         path.parent.mkdir(exist_ok=True)
         path.write_text(text, encoding="utf-8", newline="\n")
 
+    def address(target, label):
+        """A link whose words are a question on an FAQ page goes straight to that question."""
+        entry = pages.get(target) or docs[target]
+        asked = entry["meta"]["type"] == "FAQ" and f"**{label}**\n" in entry["body"]
+        return entry["url"] + (f"#{slugify(label)}" if asked else "")
+
+    signin_url = pages[SIGN_IN]["url"]
     slugs = {name: slug for name, slug, _ in SECTIONS}
     for aid, page in pages.items():
         meta, root = page["meta"], "" if page["home"] else "../"
-        link = lambda target: root + (pages.get(target) or docs[target])["url"]
+        link = lambda target, label="": root + address(target, label)
         if page["home"]:
-            write(page["url"], layout(meta["title"], meta, root, None, build_home(page, link), body_class="home"))
+            write(page["url"], layout(meta["title"], meta, root, None, build_home(page, link), signin_url, body_class="home"))
+            continue
+        if page["service"]:
+            main = f"{crumbs(root)}\n<article>\n{markdown(page['body'], link)}\n</article>"
+            write(page["url"], layout(meta["title"], meta, root, None, main, signin_url, body_class="section"))
             continue
         name, slug = meta["section"], slugs[meta["section"]]
-        rendered = with_date(markdown(page["body"], link, faq=meta["type"] == "FAQ"), meta)
+        rendered = (tabbed(page["body"], link) if "\n## Tab: " in page["body"]
+                    else markdown(page["body"], link, faq=meta["type"] == "FAQ"))
+        rendered = with_date(rendered, meta)
         if aid in REGISTER_MENTIONS:
             assert "Policy Rules Register" in rendered, aid
             rendered = rendered.replace("Policy Rules Register",
@@ -288,19 +340,19 @@ def build():
         aside = (f'<nav class="siblings" aria-labelledby="siblings-title">\n<p id="siblings-title">{esc(name)}</p>\n'
                  f"<ul>\n{siblings}\n</ul>\n</nav>")
         main = f"{crumbs(root, name, slug)}\n<article>\n{rendered}\n</article>"
-        write(page["url"], layout(meta["title"], meta, root, name, main, aside))
+        write(page["url"], layout(meta["title"], meta, root, name, main, signin_url, aside))
 
     for name, slug, intro in SECTIONS:
         metas = {"section": name, "type": "Section index"}
         write(f"{slug}/index.html", layout(name, metas, "../", name, build_section(name, intro, pages, docs),
-                                           body_class="section"))
+                                           signin_url, body_class="section"))
 
     listing = [{"url": p["url"], "title": p["meta"]["title"], "section": p["meta"]["section"]} for p in pages.values()]
     data = json.dumps(listing, ensure_ascii=False).replace("<", "\\u003c")
     main = ('<h1>Search</h1>\n<p id="search-status" role="status">Type a word in the search box above.</p>\n'
             '<ol id="search-results" class="listing"></ol>\n'
             f'<script type="application/json" id="search-pages">{data}</script>')
-    write("search.html", layout("Search", {"type": "Search"}, "", None, main, body_class="section",
+    write("search.html", layout("Search", {"type": "Search"}, "", None, main, signin_url, body_class="section",
                                 scripts='\n<meta name="robots" content="noindex">\n<script src="assets/search.js" defer></script>'))
     print(f"Built {len(pages)} pages, {len(SECTIONS)} section pages and {len(docs)} documents into {OUT}")
 

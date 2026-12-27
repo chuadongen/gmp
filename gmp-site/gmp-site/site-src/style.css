@@ -37,7 +37,7 @@ main:focus { outline: none; box-shadow: none; }
 .search input::placeholder { color: var(--muted); opacity: 1; }
 .search button { width: 2.75rem; height: 2.75rem; border: 0; border-radius: 0 4px 4px 0; background: var(--wheat); cursor: pointer; padding: .75rem; }
 .search svg { display: block; width: 100%; fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; }
-.signin, .menu { height: 2.75rem; padding: 0 1rem; border: 1px solid #fff; border-radius: 4px; background: transparent; color: #fff; font: 600 1rem var(--sans); cursor: pointer; white-space: nowrap; }
+.signin, .menu { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; height: 2.75rem; padding: 0 1rem; border: 1px solid #fff; border-radius: 4px; background: transparent; color: #fff; font: 600 1rem var(--sans); cursor: pointer; white-space: nowrap; }
 .signin:hover, .menu:hover { background: #fff; color: var(--green); }
 .menu { display: none; }
 .site-nav { background: var(--green-deep); padding: .2rem 0; }
@@ -113,9 +113,30 @@ figcaption { font: .9375rem/1.5 var(--sans); margin-top: .5rem; }
 .footer-inner p:first-child { font-size: 1.0625rem; color: #fff; }
 .footer-inner p:last-child { margin: 1.4rem 0 0; }
 
-dialog { max-width: min(26rem, calc(100% - 2rem)); border: 0; border-radius: 6px; padding: 1.6rem; font: 1.0625rem/1.55 var(--sans); color: var(--ink); }
-dialog::backdrop { background: rgb(10 55 45 / .55); }
-dialog button { height: 2.75rem; padding: 0 1.4rem; border: 0; border-radius: 4px; background: var(--green); color: #fff; font: 600 1rem var(--sans); cursor: pointer; }
+/* Long pages: notice, tabs, related articles, feedback row */
+h3 { font-size: 1.1875rem; line-height: 1.35; margin: 1.8rem 0 .4rem; }
+.notice { margin: 0 0 1.6rem; background: #fbe9b8; border-color: var(--wheat); font: 1rem/1.55 var(--sans); }
+.tabs { margin: 2rem 0 0; font-family: var(--sans); }
+.tabs p { margin: 0 0 .5rem; font-size: .9375rem; color: var(--muted); }
+.tab-row { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; }
+.js .tab-row { gap: 0; border-bottom: 2px solid var(--green); }
+.js .tab-row a { padding: .7rem .95rem; border-radius: 4px 4px 0 0; font-size: 1rem; line-height: 1.3; text-decoration: none; }
+.js .tab-row a:hover { background: var(--tint); }
+.js .tab-row a[aria-selected="true"] { background: var(--green); color: #fff; font-weight: 600; }
+.js .panel { padding-top: 1.6rem; }
+.js .panel[hidden] { padding: 0; }
+.js .panel > h2 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.js .panel > h2 + h3 { margin-top: 0; }
+.cards { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 1rem; font: 1rem/1.5 var(--sans); }
+.cards li { margin: 0; padding: 1rem 1.1rem 1.1rem; border: 1px solid var(--line); border-radius: 4px; display: flex; flex-direction: column; gap: .45rem; }
+.cards p, .cards .note { margin: 0; }
+.cards em { font-style: normal; }
+.cards strong { line-height: 1.35; }
+.cards a { margin-top: auto; align-self: start; }
+.page-tools { margin-top: 2.5rem; padding-top: 1.1rem; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: space-between; gap: .8rem 2rem; font: 1rem/1.5 var(--sans); }
+.page-tools p { margin: 0; }
+.page-tools button { min-height: 2.5rem; padding: 0 1rem; margin-left: .3rem; border: 1px solid var(--green); border-radius: 4px; background: #fff; color: var(--green); font: 600 .9375rem var(--sans); cursor: pointer; }
+.page-tools button:hover { background: var(--tint); }
 
 @media (max-width: 60rem) {
   .page { grid-template-columns: minmax(0, 1fr); }
@@ -139,6 +160,8 @@ dialog button { height: 2.75rem; padding: 0 1.4rem; border: 0; border-radius: 4p
   th, td { padding: .6rem .7rem; }
 }
 @media print {
-  .site-header, .siblings, .crumbs, .skip { display: none; }
+  .site-header, .siblings, .crumbs, .skip, .tabs, .page-tools { display: none; }
+  .js .panel[hidden] { display: block; content-visibility: visible; }
+  .js .panel > h2 { position: static; width: auto; height: auto; clip-path: none; }
   .fiction, .site-footer { background: none; color: #000; }
 }

@@ -20,11 +20,11 @@ Your Ordinary Reserve can help you buy and pay for a home in the Goodlands.
 
 ## Which homes qualify
 
-Whether a home qualifies is decided by the Goodlands Housing Board. Check its website before you commit to a purchase.
+Whether a home qualifies is decided by the [Goodlands Housing Board](X08). Check its website before you commit to a purchase.
 
 ## How much you can use
 
-How much of your Ordinary Reserve you can put into a home depends on the home's value and how many years are left on its lease. Use the housing usage calculator in my GMP to see your own limit.
+How much of your Ordinary Reserve you can put into a home depends on the home's value and how many years are left on its lease. Use the [housing usage calculator](X03) in [my GMP](X01) to see your own limit.
 
 ## Before you buy
 

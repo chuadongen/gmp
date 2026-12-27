@@ -18,7 +18,7 @@ From your 55th birthday until you turn 65, what you can take out depends on whet
 
 ## How to withdraw
 
-Sign in to my GMP with GoodPass and choose "Withdraw savings". Payments go to your bank account.
+Sign in to [my GMP](X01) with GoodPass and choose "Withdraw savings". Payments go to your bank account.
 
 ## Before you decide
 

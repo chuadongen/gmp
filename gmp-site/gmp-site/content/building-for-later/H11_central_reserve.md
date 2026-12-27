@@ -22,7 +22,7 @@ Every member has a Central Reserve. It is made up of separate reserves, each wit
 
 If you are an employed citizen or permanent resident, you and your employer both contribute each month. The total is split across your reserves. The split depends on your age. [See contribution rates](H12)
 
-If you are self-employed, you can choose to contribute. Whether you count as self-employed is decided by the Inland Revenue Authority of the Goodlands.
+If you are self-employed, you can choose to contribute. Whether you count as self-employed is decided by the [Inland Revenue Authority of the Goodlands](X06).
 
 ## How it grows
 

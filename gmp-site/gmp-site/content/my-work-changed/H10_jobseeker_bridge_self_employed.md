@@ -13,7 +13,7 @@ If your business has closed, you may be able to get Jobseeker Bridge Support.
 
 ## Who counts as self-employed
 
-We follow the definition used by the Inland Revenue Authority of the Goodlands. Please check their website if you are not sure.
+We follow the definition used by the [Inland Revenue Authority of the Goodlands](X06). Please check their website if you are not sure.
 
 ## What's different for you
 

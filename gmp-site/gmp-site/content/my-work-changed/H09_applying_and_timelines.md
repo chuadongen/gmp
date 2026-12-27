@@ -11,10 +11,10 @@ tier: 2
 
 ## How to apply
 
-Apply in my GMP with your GoodPass. Upload one of these:
+Apply in [my GMP](X01) with your GoodPass. Upload one of these:
 
 - your last employer's separation letter, or
-- your business cessation record from the Inland Revenue Authority of the Goodlands, if you were self-employed.
+- your business cessation record from the [Inland Revenue Authority of the Goodlands](X06), if you were self-employed.
 
 ## Key dates
 

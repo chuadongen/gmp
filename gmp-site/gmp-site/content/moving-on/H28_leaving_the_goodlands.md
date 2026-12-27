@@ -17,7 +17,7 @@ Any LearnFuture balance first moves into your Ordinary Reserve, and is then paid
 
 ## How to apply
 
-Apply in my GMP. If you have already left, you can still sign in with GoodPass from overseas.
+Apply in [my GMP](X01). If you have already left, you can still sign in with GoodPass from overseas.
 
 ## How long it takes
 

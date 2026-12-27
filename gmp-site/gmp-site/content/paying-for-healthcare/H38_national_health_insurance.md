@@ -21,4 +21,4 @@ LongCare Life pays you a monthly amount if you become severely disabled, for as 
 
 ## Your premiums
 
-Your premium depends on your age and the scheme. You can see your own premiums in my GMP.
+Your premium depends on your age and the scheme. You can see your own premiums in [my GMP](X01).

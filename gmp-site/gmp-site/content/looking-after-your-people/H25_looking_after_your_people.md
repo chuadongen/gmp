@@ -14,7 +14,7 @@ Your GMP savings do not form part of your will. A nomination is the only way to 
 | | With a nomination | Without a nomination |
 |---|---|---|
 | Who decides | You | Succession law |
-| Who pays out | GMP, directly to your nominees | The Office of the Public Steward |
+| Who pays out | GMP, directly to your nominees | The [Office of the Public Steward](X07) |
 | How long it takes | Usually within 30 working days for nominees who are citizens or permanent residents | Up to six months |
 | Fees | None from GMP | The Office of the Public Steward deducts an administrative fee |
 
