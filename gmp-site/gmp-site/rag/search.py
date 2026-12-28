@@ -4,7 +4,7 @@ Usage: rag/.venv/Scripts/python rag/search.py "your question"
        rag/.venv/Scripts/python rag/search.py            (keeps asking)
 Add --no-labels to ignore the status and date labels for this run.
 
-This shows what was found. It does not write an answer: that is the LLM's job later.
+This shows what was found. To get a written answer, use answer.py.
 """
 import json
 import re

@@ -13,10 +13,6 @@ from load import load_all
 from search import load_index, search
 from settings import CURRENT_REGISTER_YEAR, SITE
 
-sources = load_all()
-passages, vectors, model = load_index()
-
-
 def words(text):
     return Counter(re.findall(r"\w+", text))
 
@@ -26,7 +22,7 @@ def check(name, passed):
     return passed
 
 
-def missing_words():
+def missing_words(sources):
     """Words on a web page that did not make it into its passages."""
     lost = {}
     for source in sources:
@@ -43,25 +39,28 @@ def missing_words():
     return lost
 
 
-lost = missing_words()
-plain, dated = "contribution rates", f"contribution rates in {CURRENT_REGISTER_YEAR - 1}"
-register, other = search(plain, use_labels=True)
-_, other_unlabelled = search(plain, use_labels=False)
-register_dated, other_dated = search(dated, use_labels=True)
-results = [
-    check("the index matches the website as it is now",
-          [p for s in sources for p in split(s)] == passages and len(vectors) == len(passages)),
-    check("every word of every web page is in the index", not lost),
-    check("no two sources share an ID", len({s["id"] for s in sources}) == len(sources)),
-    check("only the current register appears under RULES",
-          all(r["register_year"] == CURRENT_REGISTER_YEAR for r in register + register_dated)),
-    check("outdated material is held back from a question with no year",
-          not any(r["outdated"] for r in other)),
-    check("last year's material can appear for a question about last year",
-          any(r["outdated"] == CURRENT_REGISTER_YEAR - 1 for r in other_dated)),
-    check("with labels off, no result carries a label",
-          not any("labels" in r for r in other_unlabelled)),
-]
-if lost:
-    print(lost)
-raise SystemExit(0 if all(results) else 1)
+if __name__ == "__main__":
+    sources = load_all()
+    passages, vectors, model = load_index()
+    lost = missing_words(sources)
+    plain, dated = "contribution rates", f"contribution rates in {CURRENT_REGISTER_YEAR - 1}"
+    register, other = search(plain, use_labels=True)
+    _, other_unlabelled = search(plain, use_labels=False)
+    register_dated, other_dated = search(dated, use_labels=True)
+    results = [
+        check("the index matches the website as it is now",
+              [p for s in sources for p in split(s)] == passages and len(vectors) == len(passages)),
+        check("every word of every web page is in the index", not lost),
+        check("no two sources share an ID", len({s["id"] for s in sources}) == len(sources)),
+        check("only the current register appears under RULES",
+              all(r["register_year"] == CURRENT_REGISTER_YEAR for r in register + register_dated)),
+        check("outdated material is held back from a question with no year",
+              not any(r["outdated"] for r in other)),
+        check("last year's material can appear for a question about last year",
+              any(r["outdated"] == CURRENT_REGISTER_YEAR - 1 for r in other_dated)),
+        check("with labels off, no result carries a label",
+              not any("labels" in r for r in other_unlabelled)),
+    ]
+    if lost:
+        print(lost)
+    raise SystemExit(0 if all(results) else 1)

@@ -1,11 +1,11 @@
-# GMP chatbot: the search half
+# GMP chatbot
 
 RAG stands for retrieval-augmented generation. Before a language model (LLM) answers, a
 search step finds the passages that matter and hands them over, so the model answers from
 GMP's own pages and not from memory.
 
-This folder holds the search step only. It shows the passages it finds. The answer-writing
-step comes later, once an LLM is chosen.
+`search.py` shows the passages found for a question. `answer.py` goes one step further and has
+Claude write an answer from them.
 
 ## How it works
 
@@ -15,6 +15,7 @@ step comes later, once an LLM is chosen.
 | 2. Split | `build_index.py` | Cuts each source into passages, one per heading or FAQ question. Each keeps its title, address and dates. |
 | 3. Index | `build_index.py`, `model.py` | A small model on this computer turns each passage into 384 numbers. Passages with similar meanings get similar numbers. |
 | 4. Search | `search.py` | Turns the question into numbers the same way and finds the closest passages. |
+| 5. Answer | `answer.py`, `rules.txt` | Sends Claude the passages, the rules and the question, then shows the reply with its sources and rough cost. |
 
 ## Use it
 
@@ -32,7 +33,7 @@ python tools/build.py
 rag/.venv/Scripts/python rag/build_index.py
 ```
 
-Ask questions:
+See what the search finds (free):
 
 ```
 rag/.venv/Scripts/python rag/search.py
@@ -40,20 +41,41 @@ rag/.venv/Scripts/python rag/search.py
 
 The number in brackets, such as `[0.62]`, is closeness in meaning. Use it to compare results
 for one question. It is not a percentage or a measure of truth. Something always comes back,
-even when GMP has no page on the topic, so the LLM step will need a rule for saying "I don't know".
+even when GMP has no page on the topic, so `rules.txt` tells Claude to say "I don't know" when no
+passage answers the question.
+
+Get written answers. This contacts the Claude API, and every question costs money. Sign in once first:
+
+```
+ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+rag/.venv/Scripts/python rag/answer.py
+```
+
+Three options help you see what is going on:
+
+- `--preview` shows exactly what would be sent to Claude, without sending it. It is free.
+- `--no-passages` asks Claude the question alone. If it gives GMP's figures without any
+  passages, it already knew them, so a right answer doesn't prove that the search worked.
+- `--no-labels` ignores the status and date labels.
+
+Each question stands alone: the chatbot does not remember the one before. Questions are sent to
+Anthropic, so never type real personal details.
 
 ## The rules built in
 
 - **The 2026 Policy Rules Register decides.** Its passages are searched and shown separately, so
   web pages can never crowd them out.
 - **Web pages, FAQs, transcripts and the infographic explain.** Search does not compare them with
-  the register. Spotting a mismatch is a job for the LLM step, which will see both groups.
+  the register. Claude sees both groups, and is told to follow the register and mention a mismatch.
 - **Outdated material is held back** unless the question names its year (or says "last year").
   It is then marked OUTDATED.
 
 ## What to tune
 
-All of it is in `settings.py`.
+What Claude is told to do is in `rules.txt`, in plain English. Everything else is in `settings.py`.
+
+- `ANSWER_MODEL`: which Claude model writes the answers. Cheaper ones are listed beside it.
+- `EFFORT`: how hard it thinks first. More effort costs more and takes longer.
 
 - `USE_PAGE_LABELS`: whether the chatbot may use each page's status and date labels. With `False`,
   the labels disappear from results and outdated web pages are no longer held back. The 2025
@@ -67,5 +89,6 @@ All of it is in `settings.py`.
 ## Check it
 
 `rag/.venv/Scripts/python rag/check_rag.py` confirms that the index is up to date and complete, and
-that the rules above hold. It does not test answer quality. Write your own questions for that,
-with the answer you expect, before you look at what the search returns.
+that search follows the rules above. `rag/check_answer.py` checks the answer step with a stand-in for
+Claude, so it is free. Neither tests answer quality. Write your own questions for that,
+with the answer you expect, before you look at what the chatbot returns.
