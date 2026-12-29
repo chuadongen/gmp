@@ -64,6 +64,8 @@ textarea { width:100%; border:1px solid #87929c; border-radius:6px; padding:9px 
 .source .state.bad { background:var(--bad); color:#fff; padding:0 6px; border-radius:3px; }
 .given { font-size:14px; background:#fff; margin:2px 0 8px; padding:10px 12px; white-space:pre-line; }
 #bar { display:flex; gap:16px; align-items:center; padding:7px 16px; font-size:14px; border-top:1px solid var(--line); background:#fff; }
+#back, #bar a { flex-shrink:0; }
+#back { border:1px solid #87929c; border-radius:6px; padding:3px 10px; white-space:nowrap; background:var(--key); }
 #bar a { margin-left:auto; color:inherit; white-space:nowrap; }
 iframe { width:100%; height:100%; border:0; background:#fff; }
 .empty { padding:24px; color:var(--mute); }
@@ -113,7 +115,7 @@ h3 { font-size:15px; margin:22px 0 4px; }
   </div>
   <div id="panel" class="closed">
     <div id="list"><p class="empty">The passages Claude was given will be listed here, including any the answer doesn't cite.</p></div>
-    <div id="bar" hidden><span id="where"></span><a id="open" target="_blank">Open in a new tab</a></div>
+    <div id="bar" hidden><span id="where" role="status"></span><button id="back" type="button" hidden>Back to the cited passage</button><a id="open" target="_blank">Open in a new tab</a></div>
     <iframe id="original" title="Original source" hidden></iframe>
   </div>
 </main>
@@ -224,6 +226,25 @@ function clearSource() {
   $("original").removeAttribute("src");
   $("panel").classList.add("closed");
 }
+/* The cited page, and whatever page is on show after following a link inside it. */
+let opened = null;
+function openOriginal() {
+  $("back").hidden = true;
+  $("where").textContent = "Original: " + opened.url;
+  $("open").href = $("original").src = opened.address;
+}
+$("back").onclick = openOriginal;
+$("original").onload = () => {
+  if (!opened || $("bar").hidden) return;
+  let here = null;
+  try { here = $("original").contentWindow.location; } catch {}   // some files can't be read from here
+  if (here?.href === "about:blank") return;
+  const cited = !!here && here.pathname + here.search === opened.address;
+  $("back").hidden = cited;
+  if (cited) { $("where").textContent = "Original: " + opened.url; $("open").href = opened.address; return; }
+  $("where").textContent = "Not the cited page. You followed a link" + (here ? " to: " + decodeURIComponent(here.pathname).replace(/^\/site\//, "") : ".");
+  $("open").href = here ? here.href : opened.address;
+};
 function showSource(passages, text, number) {
   if (listed !== passages || !$("list").querySelector(".source")) listSources(passages, text);
   const p = passages[number - 1];
@@ -235,9 +256,8 @@ function showSource(passages, text, number) {
   if (!p.exact) given.prepend(el("div", {className: "warn", textContent: "Not found word for word in the original:\n" + p.missing.join("\n")}));
   row.after(given);
   row.scrollIntoView({block: "nearest"}); given.scrollIntoView({block: "nearest"});
-  const address = `/site/${p.url}?show=${p.key}`;
-  $("where").textContent = "Original: " + p.url;
-  $("open").href = address; $("original").src = address;
+  opened = {address: `/site/${p.url}?show=${p.key}`, url: p.url};
+  openOriginal();
   $("bar").hidden = $("original").hidden = false;
   $("panel").classList.remove("closed");
 }
