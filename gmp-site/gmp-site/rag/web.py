@@ -3,7 +3,8 @@
 Usage: rag/.venv/Scripts/python rag/web.py    (or double-click "Start chatbot.bat")
 Then open http://localhost:8090. Ctrl+C, or closing the window, stops it.
 
-It uses the same search and answer steps as answer.py. Everything in the source panel is
+It answers from all of GMP's current content (version 3) or from the search, as answer.py
+does (version 1). A menu on the page switches between them. Everything in the source panel is
 put there by this program, not by Claude: the passages come from the index, and each is
 checked against, and highlighted in, the original file (see source_check.py).
 
@@ -22,7 +23,8 @@ from urllib.parse import unquote, urlsplit
 import anthropic
 
 import settings
-from answer import build_request, cost, explain_error, read_reply, send
+from answer import build_request, compose, cost, explain_error, read_reply, send
+from compare import cached, everything
 from search import load_index
 from source_check import check, highlighted
 
@@ -31,7 +33,7 @@ HOSTS = {f"localhost:{PORT}", f"127.0.0.1:{PORT}"}
 MARKS = {"", "pass", "fail", "expected answer is wrong"}
 
 # The test questions and expected answers. Only the marking tab reads this file.
-# What Claude is sent is made by build_request() from the typed question alone.
+# What Claude is sent is made in ask() from the typed question alone.
 QUESTIONS = settings.HERE.parents[2] / "gmp_test_questions.json"
 TESTS = settings.HERE / "tests"
 
@@ -52,13 +54,18 @@ def for_page(passages):
     return result
 
 
-def ask(question, client):
-    """Yield the passages as soon as they are found, then the answer."""
-    with search_lock:
-        rules, message, passages = build_request(question)
+def ask(question, client, use_everything):
+    """Yield the passages as soon as they are ready, then the answer."""
+    if use_everything:
+        rules, message, passages = compose(question, *everything(question))
+        content = cached(message)
+    else:
+        with search_lock:
+            rules, message, passages = build_request(question)
+        content = message
     yield {"passages": for_page(passages), "rules": rules, "message": message}
     try:
-        reply = send(client(), rules, message)
+        reply = send(client(), rules, content)
     except (TypeError, anthropic.APIError) as error:
         problem = explain_error(error)
         if not problem:
@@ -151,7 +158,8 @@ class Page(BaseHTTPRequestHandler):
             return
         path = unquote(urlsplit(self.path).path)
         if path == "/":
-            self.reply((settings.HERE / "web.html").read_text(encoding="utf-8"), "text/html")
+            self.reply((settings.HERE / "web.html").read_text(encoding="utf-8").replace(
+                "%START%", "everything" if settings.GIVE_EVERYTHING else "search"), "text/html")
         elif path == "/marking":
             self.reply(marking(urlsplit(self.path).query.removeprefix("run=")))
         elif path.startswith("/site/"):
@@ -186,7 +194,7 @@ class Page(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
         self.end_headers()
-        for part in ask(question, self.client):
+        for part in ask(question, self.client, data.get("use") == "everything"):
             self.wfile.write(json.dumps(part).encode("utf-8") + b"\n")
             self.wfile.flush()
 

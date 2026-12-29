@@ -96,8 +96,13 @@ def cost(usage):
     tokens = f"{usage.input_tokens:,} tokens in, {usage.output_tokens:,} out"
     if not price:
         return tokens
-    dollars = (usage.input_tokens * price[0] + usage.output_tokens * price[1]) / 1_000_000
-    return f"about US${dollars:.4f} ({tokens})"
+    wrote, read = usage.cache_creation_input_tokens or 0, usage.cache_read_input_tokens or 0
+    to_write, to_read = settings.CACHE_PRICES
+    dollars = ((usage.input_tokens + wrote * to_write + read * to_read) * price[0]
+               + usage.output_tokens * price[1]) / 1_000_000
+    note = (f", plus {read:,} reused from the cache" if read else
+            f", plus {wrote:,} to fill the cache" if wrote else "")
+    return f"about US${dollars:.4f} ({tokens}{note})"
 
 
 def explain_error(error):

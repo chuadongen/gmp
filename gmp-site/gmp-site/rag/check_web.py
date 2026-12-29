@@ -14,7 +14,8 @@ from pathlib import Path
 
 import check_answer
 import web
-from answer import build_request
+from answer import build_request, compose
+from compare import everything
 from check_rag import check
 from search import load_index
 from source_check import check as check_source
@@ -54,6 +55,9 @@ if __name__ == "__main__":
     sent = check_answer.sent[-1]
     rules, message, found = build_request(QUESTION)
     p = first["passages"][0]
+    whole = json.loads(call("/ask", {"question": QUESTION, "use": "everything"})[1].splitlines()[0])
+    all_sent = check_answer.sent[-1]
+    all_rules, all_message, all_passages = compose(QUESTION, *everything(QUESTION))
     results = [
         check("the page opens", "GMP chatbot" in call("/")[1]),
         check("Claude is sent the same as from the command line, and nothing else",
@@ -61,6 +65,12 @@ if __name__ == "__main__":
         check("the page shows every passage found, word for word, and what was sent",
               [q["text"] for q in first["passages"]] == [q["text"] for q in found]
               and first["message"] == message and first["rules"] == rules and "answer" in last),
+        check("with all content, every current passage is sent, numbered and cached",
+              all_sent["system"] == all_rules and len(whole["passages"]) == len(all_passages) > 200
+              and "".join(b["text"] for b in all_sent["messages"][0]["content"]) == all_message
+              and "cache_control" in all_sent["messages"][0]["content"][0]
+              and not any(q["outdated"] for q in whole["passages"])
+              and all(q["exact"] and f"[{q['number']}] {q['title']}" in all_message for q in whole["passages"])),
         check("every passage in the index matches its original file",
               all(check_source(q)["exact"] for q in passages)),
         check("one changed figure is noticed", not check_source(broken)["exact"]),
@@ -78,6 +88,7 @@ if __name__ == "__main__":
         expected = [point for item in data["items"] for point in item["must_say"]
                     if not any(point in q["text"] for q in passages)]
         messages = [" ".join(build_request(item["question"])[:2]) for item in data["items"]]
+        messages += [compose(i["question"], *everything(i["question"]))[1] for i in data["items"]]
         code, _ = call("/mark", {"run": data["run"], "id": "Q2", "mark": "fail", "note": "a note"})
         again = {i["id"]: i for i in json.loads(call("/marking")[1])["items"]}
         results += [

@@ -46,6 +46,15 @@ PRICES = {
     "claude-haiku-5-5": (0.10, 0.50),
 }
 
+# Cached input costs this many times the normal price: (to fill the cache, to reuse it).
+# Right for Opus 5.6 and Sonnet 5.6, checked 29 December 2026. The cache lasts 5 minutes.
+CACHE_PRICES = (1.25, 0.05)
+
+# How the chat page starts: True gives Claude all current content, with no search (version 3).
+# False uses the search (version 1). The page has a menu to switch between them.
+# answer.py and run_test.py always use the search.
+GIVE_EVERYTHING = True
+
 # What the chatbot is told to do. Edit the text file to change its behaviour.
 RULES = HERE / "rules.txt"
 
