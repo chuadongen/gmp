@@ -61,6 +61,10 @@ Three options help you see what is going on:
 Each question stands alone: the chatbot does not remember the one before. Questions are sent to
 Anthropic, so never type real personal details.
 
+To run a whole set of test questions and save the results, see the notes at the top of `run_test.py`.
+`review_page.py` then turns a saved run into one page that puts each sentence beside the source it cites.
+Questions and results live in `rag/tests/`, which is kept out of Git.
+
 ## The rules built in
 
 - **The 2026 Policy Rules Register decides.** Its passages are searched and shown separately, so

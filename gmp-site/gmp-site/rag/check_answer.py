@@ -4,6 +4,8 @@ A stand-in plays the part of the Claude API and records what it was sent.
 Usage: rag/.venv/Scripts/python rag/check_answer.py
 """
 import json
+import tempfile
+from pathlib import Path
 
 import anthropic
 import httpx2
@@ -11,6 +13,7 @@ import httpx2
 import settings
 from answer import build_request, cited_sources, cost, explain_error, read_reply, send
 from check_rag import check
+from run_test import Job, run
 
 QUESTION = "contribution rates in 2025"
 sent = []
@@ -45,7 +48,14 @@ if __name__ == "__main__":
     _, unlabelled, _ = build_request(QUESTION, use_labels=False)
     bare_rules, bare_message, bare_passages = build_request(QUESTION, use_passages=False)
     sources = cited_sources(text, passages)
+    with tempfile.TemporaryDirectory() as temp:
+        before = len(sent)
+        records = run([Job(1, QUESTION), Job(2, "postal address")], client(), Path(temp) / "run")
+        saved = json.loads((Path(temp) / "run" / "results.json").read_text(encoding="utf-8"))
     results = [
+        check("a test run asks each question once, on its own, and saves it all",
+              len(sent) - before == 2 and all(len(b["messages"]) == 1 for b in sent[before:])
+              and saved["results"] == records and all(r["answer"] and r["passages"] for r in records)),
         check("the rules, every passage and the question are sent",
               body["system"] == rules and body["messages"][0]["content"].endswith(QUESTION)
               and all(p["text"] in message for p in passages)),
