@@ -79,6 +79,8 @@ To run a whole set of test questions and save the results, see the notes at the 
 `compare.py` asks the same questions with more search results, and with no search at all (all current content, cached).
 Its answers can be viewed in "Mark the test". The chat page starts with all current content (version 3). Its menu, or `GIVE_EVERYTHING` in
 `settings.py`, switches back to the search (version 1).
+The "Signed in as" menu is a pretend sign-in with ten made-up members from `members.py`. Claude is sent the
+chosen member's record and `signed_in.txt`; logged out, it is sent nothing extra.
 Questions and results live in `rag/tests/`, which is kept out of Git.
 
 ## The rules built in

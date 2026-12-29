@@ -24,6 +24,7 @@ main { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,6fr); min-heig
 .scroll { overflow-y:auto; padding:24px; }
 .scroll > * { max-width:68ch; }
 
+.asked .small { font-weight:400; }
 .asked { font-weight:600; font-size:18px; margin:32px 0 8px; }
 .asked:first-child { margin-top:0; }
 .reply p { margin:0 0 8px; }
@@ -31,11 +32,14 @@ main { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,6fr); min-heig
 .reply button.cite { background:var(--soft); border-radius:4px; padding:0 6px; margin:0 1px; font-size:13px; font-weight:600; line-height:22px; }
 .reply button.cite:hover, .reply button.cite.on { background:var(--key); }
 .reply button.cite.bad { background:var(--bad); color:#fff; }
+.reply button.cite.own { background:#fff; box-shadow:inset 0 0 0 1.5px var(--ink); }
+.reply button.cite.own:hover, .reply button.cite.own.on { background:var(--key); }
 .small { font-size:14px; color:var(--mute); }
 .warn { color:var(--bad); font-weight:600; font-size:14px; }
 details.sent pre { white-space:pre-wrap; background:var(--soft); padding:12px; font:13px/1.5 Consolas,monospace; max-height:340px; overflow:auto; }
 summary { cursor:pointer; font-size:14px; color:var(--mute); }
-#uses { flex-basis:100%; font-size:14px; }
+#uses { flex-basis:100%; font-size:14px; display:grid; grid-template-columns:auto minmax(0,1fr); gap:6px 10px; align-items:center; }
+#uses select { width:100%; }
 form { border-top:1px solid var(--line); padding:12px 24px; display:flex; flex-wrap:wrap; gap:10px; align-items:end; }
 #question { flex:1; }
 textarea { width:100%; border:1px solid #87929c; border-radius:6px; padding:9px 11px; resize:vertical; }
@@ -50,6 +54,10 @@ textarea { width:100%; border:1px solid #87929c; border-radius:6px; padding:9px 
 .source { display:grid; grid-template-columns:30px 1fr auto; gap:6px; width:100%; text-align:left; padding:6px 8px; border-radius:4px; font-size:14px; line-height:1.4; align-items:baseline; }
 .source:hover { background:#fff; }
 .source.on { background:var(--key); }
+.source.line { grid-template-columns:30px minmax(0,2fr) minmax(0,3fr); cursor:default; }
+.source.line small { display:block; font-size:13px; color:var(--mute); }
+.source.line.on small { color:var(--ink); }
+.try { border:1px solid #87929c; border-radius:6px; padding:6px 12px; margin:8px 0; font-size:14px; text-align:left; background:#fff; }
 .source b { font-variant-numeric:tabular-nums; }
 .source .state { font-size:12px; color:var(--mute); }
 .source.on .state { color:var(--ink); }
@@ -91,7 +99,8 @@ h3 { font-size:15px; margin:22px 0 4px; }
   <div id="left">
     <div class="scroll" id="chat" aria-live="polite"><p class="empty" style="padding:0">Ask anything a GMP member might ask. Each question stands alone: the chatbot does not remember the one before.</p></div>
     <form id="ask" data-start="%START%">
-      <label id="uses">Answer from <select id="use"><option value="everything">all current content (version 3)</option><option value="search">search results (version 1)</option></select></label>
+      <div id="uses"><label for="member">Signed in as</label><select id="member"><option value="">Nobody (logged out)</option></select>
+      <label for="use">Answer from</label><select id="use"><option value="everything">all current content (version 3)</option><option value="search">search results (version 1)</option></select></div>
       <textarea id="question" rows="2" maxlength="2000" aria-label="Your question" placeholder="Can I take all my money out at 55?" required></textarea>
       <button class="go">Ask</button>
     </form>
@@ -115,16 +124,28 @@ function el(tag, props = {}, ...children) {
   node.append(...children);
   return node;
 }
-const cited = text => new Set([...text.matchAll(/\[(\d+(?:\s*,\s*\d+)*)\]/g)].flatMap(m => m[1].split(",").map(Number)));
+const cited = text => new Set([...text.matchAll(/\[([AW]?\d+(?:\s*,\s*[AW]?\d+)*)\]/g)].flatMap(m => (m[1].match(/[AW]?\d+/g)).filter(n => /^\d/.test(n)).map(Number)));
+
+/* References to the member's own record look like [A5] or [W2]. */
+const ownCited = text => new Set([...text.matchAll(/\[([AW]?\d+(?:\s*,\s*[AW]?\d+)*)\]/g)].flatMap(m => m[1].match(/[AW]\d+/g) || []));
 
 /* ---- an answer, with its [numbers] made into buttons. Text only, never HTML. */
 function writeAnswer(text, passages) {
-  const box = el("div", {className: "reply"});
+  const box = el("div", {className: "reply", answer: text});
   for (const line of text.split("\n").filter(l => l.trim())) {
     const p = el("p", {className: /^\s*([-*]|\d+\.)\s/.test(line) ? "item" : ""});
-    for (const part of line.split(/(\[\d+(?:\s*,\s*\d+)*\]|\*\*.+?\*\*|https?:\/\/[^\s)]+)/)) {
-      if (/^\[\d/.test(part)) {
-        for (const n of part.match(/\d+/g).map(Number)) {
+    for (const part of line.split(/(\[[AW]?\d+(?:\s*,\s*[AW]?\d+)*\]|\*\*.+?\*\*|https?:\/\/[^\s)]+)/)) {
+      if (/^\[[AW]?\d/.test(part)) {
+        for (const ref of part.match(/[AW]?\d+/g)) {
+          if (/^[AW]/.test(ref)) {
+            const line = (passages.record || []).find(x => x.ref === ref);
+            const button = el("button", {className: "cite own", textContent: ref, title: line ? "From the account: " + line.label : "There is no such line in the record"});
+            if (line) { button.dataset.key = ref; button.onclick = () => showLine(passages, text, ref); }
+            else button.classList.add("bad");
+            p.append(button);
+            continue;
+          }
+          const n = Number(ref);
           const passage = passages[n - 1];
           const button = el("button", {className: "cite", textContent: n, title: passage ? passage.title : "There is no passage with this number"});
           if (passage) { button.dataset.key = passage.key; button.onclick = () => showSource(passages, text, n); }
@@ -139,10 +160,37 @@ function writeAnswer(text, passages) {
   }
   const wrong = [...cited(text)].filter(n => !passages[n - 1]);
   if (wrong.length) box.append(el("p", {className: "warn", textContent: `Warning: the answer cites ${wrong.join(", ")}, but no such passage was found.`}));
+  const wrongOwn = [...ownCited(text)].filter(ref => !(passages.record || []).some(x => x.ref === ref));
+  if (wrongOwn.length) box.append(el("p", {className: "warn", textContent: `Warning: the answer cites ${wrongOwn.join(", ")}, but the account record has no such line.`}));
   const loose = [...cited(text)].filter(n => passages[n - 1] && !passages[n - 1].exact);
   if (loose.length) box.append(el("p", {className: "warn", textContent: `Warning: passage ${loose.join(", ")} is not an exact match with its original file.`}));
   return box;
 }
+
+/* ---- the member's record, in the source panel */
+function recordRows(record) {
+  return record.map(x => {
+    const row = el("div", {className: "source line"}, el("b", {textContent: x.ref}), el("span", {textContent: x.label}),
+      el("span", {}, x.value, ...(x.working ? [el("small", {textContent: x.working})] : [])));
+    row.dataset.key = x.ref;
+    return row;
+  });
+}
+const KEY = "A lines are account details. W lines are worked out by the website's code, not by Claude.";
+function showRecord(m) {
+  clearSource(); listed = null;
+  $("list").scrollTop = 0;
+  if (!m) return $("list").replaceChildren(el("p", {className: "empty", textContent: "Logged out. Claude gets GMP's content and the question, and nothing about the member."}));
+  $("list").replaceChildren(el("h2", {textContent: `${m.name}'s account (made up)`}), el("p", {className: "small", textContent: KEY + " With each question, Claude is sent this record and nobody else's."}),
+    el("button", {type: "button", className: "try", textContent: "Try: " + m.ask, onclick: () => { $("question").value = m.ask; $("question").focus(); }}), ...recordRows(m.record));
+}
+function showLine(passages, text, ref) {
+  clearSource(); listSources(passages, text);
+  $("list").querySelector("details.record").open = true;
+  document.querySelectorAll(".source, .cite").forEach(n => n.classList.toggle("on", n.dataset.key === ref && (!n.closest(".reply") || n.closest(".reply") === shownReply(text))));
+  $("list").querySelector(`[data-key="${ref}"]`).scrollIntoView({block: "center"});
+}
+const shownReply = text => [...document.querySelectorAll(".reply")].find(box => box.answer === text);
 
 /* ---- the source panel */
 let listed = null;
@@ -165,6 +213,8 @@ function listSources(passages, text) {
       into.append(row);
     }
   };
+  if (passages.record?.length) list.append(el("details", {className: "record"}, el("summary", {textContent: `${passages.member}'s account, given to Claude (${passages.record.length} lines)`}),
+    el("p", {className: "small", textContent: KEY}), ...recordRows(passages.record)));
   if (!used) return group(all ? "Given to Claude" : "Found by the search", passages, all);
   group("Cited in the answer", passages.filter(p => used.has(p.number)));
   group(all ? "Also given to Claude, but not cited" : "Found by the search, but not cited", passages.filter(p => !used.has(p.number)), all);
@@ -179,7 +229,7 @@ function showSource(passages, text, number) {
   const p = passages[number - 1];
   document.querySelectorAll(".given").forEach(n => n.remove());
   document.querySelectorAll(".source, .cite").forEach(n => n.classList.toggle("on", n.dataset.key === p.key));
-  const row = $("list").querySelector(`[data-key="${p.key}"]`);
+  const row = $("list").querySelector(`button[data-key="${p.key}"]`);
   const facts = [p.kind, ...Object.entries(p.labels).map(([k, v]) => `${k}: ${v}`)].join(" | ");
   const given = el("div", {className: "given"}, el("div", {className: "small", textContent: "What Claude was given. " + facts}), p.text);
   if (!p.exact) given.prepend(el("div", {className: "warn", textContent: "Not found word for word in the original:\n" + p.missing.join("\n")}));
@@ -192,6 +242,15 @@ function showSource(passages, text, number) {
   $("panel").classList.remove("closed");
 }
 
+/* ---- the pretend sign-in */
+let members = [];
+fetch("/members").then(r => r.json()).then(all => {
+  members = all;
+  $("member").append(...all.map(m => el("option", {value: m.id, textContent: `${m.name}: ${m.about}`})));
+  $("member").value = "";
+});
+$("member").onchange = () => showRecord(members.find(m => m.id === $("member").value));
+
 /* ---- chat */
 $("use").value = $("ask").dataset.start;
 $("ask").onsubmit = async event => {
@@ -200,7 +259,8 @@ $("ask").onsubmit = async event => {
   if (!question || button.disabled) return;
   button.disabled = true;
   $("chat").querySelector(".empty")?.remove();
-  const asked = el("p", {className: "asked", textContent: question}), status = el("p", {className: "small", textContent: "Getting the passages…"});
+  const member = $("member").value, name = members.find(m => m.id === member)?.name;
+  const asked = el("div", {className: "asked", textContent: question}, el("div", {className: "small", textContent: name ? "Signed in as " + name : "Logged out"})), status = el("p", {className: "small", textContent: "Getting the passages…"});
   $("chat").append(asked, status);
   asked.scrollIntoView({block: "start"});
   let sent;
@@ -208,7 +268,7 @@ $("ask").onsubmit = async event => {
   const receive = part => {
     if (part.error) { status.className = "warn"; status.textContent = part.error; }
     else if (part.passages) {
-      sent = part; status.textContent = `${use === "search" ? "Found" : "Gave Claude all"} ${part.passages.length} ${use === "search" ? "" : "current "}passages. Claude is writing an answer…`;
+      sent = part; Object.assign(part.passages, {record: part.record, member: part.member}); status.textContent = `${use === "search" ? "Found" : "Gave Claude all"} ${part.passages.length} ${use === "search" ? "" : "current "}passages. Claude is writing an answer…`;
       if (!$("chat").hidden) { clearSource(); listSources(part.passages, null); }
     } else {
       const box = el("details", {className: "sent"}, el("summary", {textContent: "Exactly what Claude was sent"}),
@@ -218,7 +278,7 @@ $("ask").onsubmit = async event => {
     }
   };
   try {
-    const response = await fetch("/ask", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({question, use})});
+    const response = await fetch("/ask", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({question, use, member})});
     if (!response.ok) throw new Error((await response.json()).error);
     $("question").value = "";
     const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();

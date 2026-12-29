@@ -4,7 +4,8 @@ Usage: rag/.venv/Scripts/python rag/web.py    (or double-click "Start chatbot.ba
 Then open http://localhost:8090. Ctrl+C, or closing the window, stops it.
 
 It answers from all of GMP's current content (version 3) or from the search, as answer.py
-does (version 1). A menu on the page switches between them. Everything in the source panel is
+does (version 1). A menu on the page switches between them. Another menu is a pretend sign-in:
+it adds the record of one made-up member (see members.py). Everything in the source panel is
 put there by this program, not by Claude: the passages come from the index, and each is
 checked against, and highlighted in, the original file (see source_check.py).
 
@@ -24,7 +25,8 @@ import anthropic
 
 import settings
 from answer import build_request, compose, cost, explain_error, read_reply, send
-from compare import cached, everything
+from compare import SPLIT, cached, everything
+from members import MEMBERS, find, for_claude, record
 from search import load_index
 from source_check import check, highlighted
 
@@ -54,16 +56,23 @@ def for_page(passages):
     return result
 
 
-def ask(question, client, use_everything):
+def ask(question, client, use_everything, member=None):
     """Yield the passages as soon as they are ready, then the answer."""
     if use_everything:
         rules, message, passages = compose(question, *everything(question))
-        content = cached(message)
+        content = cached(message)        # the member's record is added after the cached part
     else:
         with search_lock:
             rules, message, passages = build_request(question)
         content = message
-    yield {"passages": for_page(passages), "rules": rules, "message": message}
+    if member:
+        # The page chose the member, never Claude, and this one record is all that is added.
+        before, after = message.split(SPLIT, 1)
+        extra = for_claude(member) + "\n\n" + SPLIT + after
+        message = before + extra
+        content = [content[0], {"type": "text", "text": extra}] if use_everything else message
+    yield {"passages": for_page(passages), "rules": rules, "message": message,
+           "member": member["name"] if member else "", "record": record(member) if member else []}
     try:
         reply = send(client(), rules, content)
     except (TypeError, anthropic.APIError) as error:
@@ -160,6 +169,8 @@ class Page(BaseHTTPRequestHandler):
         if path == "/":
             self.reply((settings.HERE / "web.html").read_text(encoding="utf-8").replace(
                 "%START%", "everything" if settings.GIVE_EVERYTHING else "search"), "text/html")
+        elif path == "/members":
+            self.reply([{**{k: m[k] for k in ("id", "name", "about", "ask")}, "record": record(m)} for m in MEMBERS])
         elif path == "/marking":
             self.reply(marking(urlsplit(self.path).query.removeprefix("run=")))
         elif path.startswith("/site/"):
@@ -188,13 +199,16 @@ class Page(BaseHTTPRequestHandler):
             question = data["question"].strip() if self.path == "/ask" else ""
             if not question or len(question) > 2000:
                 raise ValueError("no question, or one longer than 2,000 characters")
+            member = find(data["member"]) if data.get("member") else None
+            if data.get("member") and not member:
+                raise ValueError("unknown member")
         except (ValueError, KeyError, AttributeError, TypeError) as error:
             return self.reply({"error": f"Could not read that: {error}"}, status=400)
         # One line of JSON for the passages, then one for the answer.
         self.send_response(200)
         self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
         self.end_headers()
-        for part in ask(question, self.client, data.get("use") == "everything"):
+        for part in ask(question, self.client, data.get("use") == "everything", member):
             self.wfile.write(json.dumps(part).encode("utf-8") + b"\n")
             self.wfile.flush()
 

@@ -69,7 +69,7 @@ VERSIONS = {2: ("Version 2: search, 6 register sections", more_register),
 
 def cached(message):
     """The same words in two parts, so that all but the question can be cached."""
-    fixed, question = message.split(SPLIT)
+    fixed, question = message.split(SPLIT, 1)
     return [{"type": "text", "text": fixed, "cache_control": {"type": "ephemeral"}},
             {"type": "text", "text": SPLIT + question}]
 
