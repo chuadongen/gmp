@@ -44,7 +44,20 @@ for one question. It is not a percentage or a measure of truth. Something always
 even when GMP has no page on the topic, so `rules.txt` tells Claude to say "I don't know" when no
 passage answers the question.
 
-Get written answers. This contacts the Claude API, and every question costs money. Sign in once first:
+Use the chatbot as a web page (each question costs money, as below). Double-click
+`Start chatbot.bat`, or run:
+
+```
+rag/.venv/Scripts/python rag/web.py
+```
+
+It opens http://localhost:8090. Close its window to stop it. Click a number in an answer to open the
+original page or document with that passage highlighted. Claude has no part in filling the source
+panel: `source_check.py` looks each passage up in the original file, letter for letter, and the
+panel warns when one doesn't match. That proves the quote is real, not that the answer reads it correctly.
+"Mark the test" steps through the latest saved test run and saves your marks in its folder, as `marks.json`.
+
+Or get written answers in the terminal. This contacts the Claude API, and every question costs money. Sign in once first:
 
 ```
 ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart

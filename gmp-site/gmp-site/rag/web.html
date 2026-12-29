@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GMP chatbot</title>
+<link rel="icon" href="data:,">
+<style>
+:root { --ink:#101418; --mute:#55616b; --line:#cfd5da; --soft:#f1f3f5; --key:#ffd84a; --bad:#b3261e; }
+* { box-sizing:border-box; min-width:0; }
+[hidden] { display:none !important; }
+body { margin:0; height:100vh; display:grid; grid-template-rows:auto 1fr; color:var(--ink); background:#fff; font:16px/1.55 "Segoe UI",system-ui,sans-serif; overflow-wrap:break-word; }
+button, textarea { font:inherit; color:inherit; }
+button { cursor:pointer; background:none; border:0; }
+:focus-visible { outline:3px solid #0a5cff; outline-offset:1px; }
+header { display:flex; align-items:center; gap:24px; padding:0 24px; border-bottom:1px solid var(--line); }
+h1 { font-size:18px; margin:0; }
+nav button { padding:14px 4px 11px; margin-right:18px; border-bottom:3px solid transparent; }
+nav button[aria-pressed=true] { border-color:var(--ink); font-weight:600; }
+header small { margin-left:auto; color:var(--mute); }
+main { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,6fr); min-height:0; }
+#left { display:grid; grid-template-rows:1fr auto; min-height:0; }
+.scroll { overflow-y:auto; padding:24px; }
+.scroll > * { max-width:68ch; }
+
+.asked { font-weight:600; font-size:18px; margin:32px 0 8px; }
+.asked:first-child { margin-top:0; }
+.reply p { margin:0 0 8px; }
+.reply p.item { padding-left:20px; }
+.reply button.cite { background:var(--soft); border-radius:4px; padding:0 6px; margin:0 1px; font-size:13px; font-weight:600; line-height:22px; }
+.reply button.cite:hover, .reply button.cite.on { background:var(--key); }
+.reply button.cite.bad { background:var(--bad); color:#fff; }
+.small { font-size:14px; color:var(--mute); }
+.warn { color:var(--bad); font-weight:600; font-size:14px; }
+details.sent pre { white-space:pre-wrap; background:var(--soft); padding:12px; font:13px/1.5 Consolas,monospace; max-height:340px; overflow:auto; }
+summary { cursor:pointer; font-size:14px; color:var(--mute); }
+form { border-top:1px solid var(--line); padding:14px 24px; display:flex; gap:10px; align-items:end; }
+textarea { width:100%; border:1px solid #87929c; border-radius:6px; padding:9px 11px; resize:vertical; }
+#panel.closed { grid-template-rows:1fr; }
+.go { white-space:nowrap; background:var(--ink); color:#fff; border-radius:6px; padding:10px 18px; }
+.go:disabled { opacity:.45; cursor:default; }
+
+#panel { border-left:1px solid var(--line); display:grid; grid-template-rows:minmax(0,2fr) auto minmax(0,3fr); min-height:0; background:var(--soft); }
+#list { overflow-y:auto; padding:14px 16px; }
+#list h2 { font-size:14px; margin:12px 0 4px; }
+#list h2:first-child { margin-top:0; }
+.source { display:grid; grid-template-columns:30px 1fr auto; gap:6px; width:100%; text-align:left; padding:6px 8px; border-radius:4px; font-size:14px; line-height:1.4; align-items:baseline; }
+.source:hover { background:#fff; }
+.source.on { background:var(--key); }
+.source b { font-variant-numeric:tabular-nums; }
+.source .state { font-size:12px; color:var(--mute); }
+.source.on .state { color:var(--ink); }
+.source .state.bad { background:var(--bad); color:#fff; padding:0 6px; border-radius:3px; }
+.given { font-size:14px; background:#fff; margin:2px 0 8px; padding:10px 12px; white-space:pre-line; }
+#bar { display:flex; gap:16px; align-items:center; padding:7px 16px; font-size:14px; border-top:1px solid var(--line); background:#fff; }
+#bar a { margin-left:auto; color:inherit; white-space:nowrap; }
+iframe { width:100%; height:100%; border:0; background:#fff; }
+.empty { padding:24px; color:var(--mute); }
+
+#picker { display:flex; flex-wrap:wrap; gap:4px; margin-bottom:22px; max-width:none; }
+#picker button { background:var(--soft); padding:5px 10px; font-size:14px; border:2px solid transparent; }
+#picker button.done { background:#d5dade; }
+#picker button[aria-current=true] { border-color:var(--ink); font-weight:600; }
+.points { list-style:none; padding:0; margin:6px 0; }
+.points li { border-top:1px solid var(--line); padding:6px 0; }
+.points b.not { background:var(--key); padding:0 6px; }
+h3 { font-size:15px; margin:22px 0 4px; }
+#marker { border-top:1px solid var(--line); padding:12px 24px; }
+#saved { min-height:24px; }
+#marker .row { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px; }
+#marker .row button { border:1px solid #87929c; border-radius:6px; padding:7px 14px; }
+#marker .row button[aria-pressed=true] { background:var(--ink); color:#fff; }
+#marker .row .next { margin-left:auto; }
+@media (max-width:800px) {
+  body { height:auto; } header { flex-wrap:wrap; gap:0 18px; padding:6px 16px 0; } header small { display:none; }
+  main { grid-template-columns:minmax(0,1fr); } .scroll { padding:16px; }
+  #panel { border-left:0; border-top:1px solid var(--line); grid-template-rows:auto auto 70vh; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>GMP chatbot</h1>
+  <nav><button id="tab-chat" aria-pressed="true">Chat</button><button id="tab-marking" aria-pressed="false">Mark the test</button></nav>
+  <small>GMP is fictional. Each question costs about 2 US cents.</small>
+</header>
+<main>
+  <div id="left">
+    <div class="scroll" id="chat" aria-live="polite"><p class="empty" style="padding:0">Ask anything a GMP member might ask. Each question stands alone: the chatbot does not remember the one before.</p></div>
+    <form id="ask">
+      <textarea id="question" rows="2" maxlength="2000" aria-label="Your question" placeholder="Can I take all my money out at 55?" required></textarea>
+      <button class="go">Ask</button>
+    </form>
+    <div class="scroll" id="marking" hidden></div>
+    <div id="marker" hidden>
+      <div class="row" id="marks"></div>
+      <textarea id="note" rows="1" maxlength="5000" aria-label="Your note" placeholder="Note (optional)"></textarea>
+      <div class="small" id="saved" role="status"></div>
+    </div>
+  </div>
+  <div id="panel" class="closed">
+    <div id="list"><p class="empty">The passages the search finds will be listed here, including any the answer doesn't cite.</p></div>
+    <div id="bar" hidden><span id="where"></span><a id="open" target="_blank">Open in a new tab</a></div>
+    <iframe id="original" title="Original source" hidden></iframe>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+const cited = text => new Set([...text.matchAll(/\[(\d+(?:\s*,\s*\d+)*)\]/g)].flatMap(m => m[1].split(",").map(Number)));
+
+/* ---- an answer, with its [numbers] made into buttons. Text only, never HTML. */
+function writeAnswer(text, passages) {
+  const box = el("div", {className: "reply"});
+  for (const line of text.split("\n").filter(l => l.trim())) {
+    const p = el("p", {className: /^\s*([-*]|\d+\.)\s/.test(line) ? "item" : ""});
+    for (const part of line.split(/(\[\d+(?:\s*,\s*\d+)*\]|\*\*.+?\*\*|https?:\/\/[^\s)]+)/)) {
+      if (/^\[\d/.test(part)) {
+        for (const n of part.match(/\d+/g).map(Number)) {
+          const passage = passages[n - 1];
+          const button = el("button", {className: "cite", textContent: n, title: passage ? passage.title : "There is no passage with this number"});
+          if (passage) { button.dataset.key = passage.key; button.onclick = () => showSource(passages, text, n); }
+          else button.classList.add("bad");
+          p.append(button);
+        }
+      } else if (part.startsWith("**")) p.append(el("strong", {textContent: part.slice(2, -2)}));
+      else if (part.startsWith("http")) p.append(el("a", {href: part, target: "_blank", rel: "noopener", textContent: part}));
+      else p.append(part);
+    }
+    box.append(p);
+  }
+  const wrong = [...cited(text)].filter(n => !passages[n - 1]);
+  if (wrong.length) box.append(el("p", {className: "warn", textContent: `Warning: the answer cites ${wrong.join(", ")}, but no such passage was found.`}));
+  const loose = [...cited(text)].filter(n => passages[n - 1] && !passages[n - 1].exact);
+  if (loose.length) box.append(el("p", {className: "warn", textContent: `Warning: passage ${loose.join(", ")} is not an exact match with its original file.`}));
+  return box;
+}
+
+/* ---- the source panel */
+let listed = null;
+function listSources(passages, text) {
+  listed = passages;
+  const used = text === null ? null : cited(text), list = $("list");
+  list.replaceChildren(); list.scrollTop = 0;
+  const group = (title, members) => {
+    if (!members.length) return;
+    list.append(el("h2", {textContent: title}));
+    for (const p of members) {
+      const state = p.exact ? el("span", {className: "state", textContent: "Matches original"}) : el("span", {className: "state bad", textContent: "Not an exact match"});
+      const label = p.title + (p.heading ? " > " + p.heading : "") + (p.outdated ? ` (outdated: ${p.outdated})` : "");
+      const row = el("button", {className: "source"}, el("b", {textContent: p.number}), el("span", {textContent: label}), state);
+      row.dataset.key = p.key;
+      row.onclick = () => showSource(passages, text, p.number);
+      list.append(row);
+    }
+  };
+  if (!used) return group("Found by the search", passages);
+  group("Cited in the answer", passages.filter(p => used.has(p.number)));
+  group("Found by the search, but not cited", passages.filter(p => !used.has(p.number)));
+}
+function clearSource() {
+  $("bar").hidden = $("original").hidden = true;
+  $("original").removeAttribute("src");
+  $("panel").classList.add("closed");
+}
+function showSource(passages, text, number) {
+  if (listed !== passages || !$("list").querySelector("h2")) listSources(passages, text);
+  const p = passages[number - 1];
+  document.querySelectorAll(".given").forEach(n => n.remove());
+  document.querySelectorAll(".source, .cite").forEach(n => n.classList.toggle("on", n.dataset.key === p.key));
+  const row = $("list").querySelector(`[data-key="${p.key}"]`);
+  const facts = [p.kind, ...Object.entries(p.labels).map(([k, v]) => `${k}: ${v}`)].join(" | ");
+  const given = el("div", {className: "given"}, el("div", {className: "small", textContent: "What Claude was given. " + facts}), p.text);
+  if (!p.exact) given.prepend(el("div", {className: "warn", textContent: "Not found word for word in the original:\n" + p.missing.join("\n")}));
+  row.after(given);
+  row.scrollIntoView({block: "nearest"}); given.scrollIntoView({block: "nearest"});
+  const address = `/site/${p.url}?show=${p.key}`;
+  $("where").textContent = "Original: " + p.url;
+  $("open").href = address; $("original").src = address;
+  $("bar").hidden = $("original").hidden = false;
+  $("panel").classList.remove("closed");
+}
+
+/* ---- chat */
+$("ask").onsubmit = async event => {
+  event.preventDefault();
+  const question = $("question").value.trim(), button = $("ask").querySelector("button");
+  if (!question || button.disabled) return;
+  button.disabled = true;
+  $("chat").querySelector(".empty")?.remove();
+  const asked = el("p", {className: "asked", textContent: question}), status = el("p", {className: "small", textContent: "Searching…"});
+  $("chat").append(asked, status);
+  asked.scrollIntoView({block: "start"});
+  let sent;
+  const receive = part => {
+    if (part.error) { status.className = "warn"; status.textContent = part.error; }
+    else if (part.passages) {
+      sent = part; status.textContent = `Found ${part.passages.length} passages. Claude is writing an answer…`;
+      if (!$("chat").hidden) { clearSource(); listSources(part.passages, null); }
+    } else {
+      const box = el("details", {className: "sent"}, el("summary", {textContent: "Exactly what Claude was sent"}),
+        el("pre", {textContent: `THE RULES\n\n${sent.rules}\n\nTHE MESSAGE\n\n${sent.message}`}));
+      status.replaceWith(writeAnswer(part.answer, sent.passages), el("p", {className: "small", textContent: part.cost}), box);
+      if (!$("chat").hidden) listSources(sent.passages, part.answer);
+    }
+  };
+  try {
+    const response = await fetch("/ask", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({question})});
+    if (!response.ok) throw new Error((await response.json()).error);
+    $("question").value = "";
+    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+    let waiting = "", finished = false;
+    for (;;) {
+      const {value, done} = await reader.read();
+      if (done) break;
+      const lines = (waiting + value).split("\n");
+      waiting = lines.pop();
+      for (const line of lines) { const part = JSON.parse(line); finished ||= !part.passages; receive(part); }
+    }
+    if (!finished) throw new Error("The chatbot stopped before it answered. Look in its window for the reason.");
+  } catch (error) {
+    receive({error: error instanceof TypeError ? "Could not reach the chatbot. Is its window still open?" : error.message});
+  }
+  button.disabled = false;
+};
+$("question").onkeydown = event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); $("ask").requestSubmit(); } };
+
+/* ---- marking */
+let test = null, now = 0;
+const MARKS = {"pass": "Pass", "fail": "Fail", "expected answer is wrong": "Expected answer is wrong"};
+function drawPicker() {
+  $("picker").replaceChildren(...test.items.map((item, i) => el("button", {title: item.title, onclick: () => go(i)})));
+  $("marks").replaceChildren(...Object.entries(MARKS).map(([value, label]) => {
+    const button = el("button", {textContent: label, onclick: () => save(value)});
+    button.dataset.mark = value;
+    return button;
+  }), el("button", {className: "next", textContent: "Next", disabled: now === test.items.length - 1, onclick: () => go(now + 1)}));
+  showMarks();
+}
+/* Changes the buttons in place, so that a click is never lost while a note is being saved. */
+function showMarks() {
+  [...$("picker").children].forEach((button, i) => {
+    const {id, mark} = test.items[i];
+    button.textContent = id + (mark ? {pass: " ✓", fail: " ✗"}[mark] || " ?" : "");
+    button.classList.toggle("done", !!mark);
+    button.setAttribute("aria-current", i === now);
+  });
+  document.querySelectorAll("[data-mark]").forEach(b => b.setAttribute("aria-pressed", b.dataset.mark === test.items[now].mark));
+}
+function go(index) {
+  now = index;
+  const item = test.items[now], words = {true: "Covered", false: "Missing", part: "Partly"};
+  const points = item.must_say.map((point, i) => {
+    const met = item.met[i];
+    return el("li", {}, el("b", {textContent: words[met] || "", className: met === true ? "" : "not"}), " " + point);
+  });
+  const suggestion = item.suggested ? `Suggested mark: ${item.suggested === "pass" ? "pass" : "fail"}. ${item.why}` : "";
+  $("marking").replaceChildren(
+    el("div", {id: "picker"}),
+    el("p", {className: "small", textContent: "Suggested fails come first, starting with those that would do most harm."}),
+    el("p", {className: "asked", textContent: `${item.id}. ${item.question}`}),
+    writeAnswer(item.answer, item.passages),
+    el("h3", {textContent: "Expected answer"}),
+    el("div", {className: "small", textContent: `Your check: ${item.checked}. Harm if wrong: ${item.harm.toLowerCase()}. Based on: ${item.sources}`}),
+    el("ul", {className: "points"}, ...points),
+    el("p", {textContent: suggestion}));
+  $("marking").scrollTop = 0;
+  $("note").value = item.note; $("saved").textContent = "";
+  drawPicker(); clearSource(); listSources(item.passages, item.answer);
+}
+let queue = Promise.resolve();      /* one save at a time, in order */
+function save(mark) {
+  const item = test.items[now];
+  item.note = $("note").value; item.mark = mark;
+  showMarks();
+  const body = JSON.stringify({run: test.run, id: item.id, mark, note: item.note});
+  queue = queue.then(async () => {
+    let saved = false;
+    try { saved = (await fetch("/mark", {method: "POST", headers: {"Content-Type": "application/json"}, body})).ok; } catch {}
+    $("saved").className = saved ? "small" : "warn";
+    $("saved").textContent = saved ? `Saved ${item.id}.` : `${item.id} was not saved. Is the chatbot's window still open?`;
+  });
+}
+$("note").onchange = () => save(test.items[now].mark);
+
+async function openTab(marking) {
+  $("tab-chat").setAttribute("aria-pressed", !marking); $("tab-marking").setAttribute("aria-pressed", marking);
+  $("chat").hidden = $("ask").hidden = marking; $("marking").hidden = $("marker").hidden = !marking;
+  if (!marking) { clearSource(); $("list").replaceChildren(el("p", {className: "empty", textContent: "Click a number in an answer to see its source."})); listed = null; return; }
+  if (!test) test = await (await fetch("/marking")).json();
+  if (test.items.length) return go(now);
+  $("marker").hidden = true;
+  $("marking").replaceChildren(el("p", {textContent: "There is no saved test run to mark yet. See run_test.py."}));
+}
+$("tab-chat").onclick = () => openTab(false);
+$("tab-marking").onclick = () => openTab(true);
+</script>
+</body>
+</html>
