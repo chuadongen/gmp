@@ -35,7 +35,7 @@ def call(path, data=None, origin=HOME):
 
 if __name__ == "__main__":
     temp = Path(tempfile.mkdtemp())
-    run = web.latest_run()
+    run = next(iter(web.saved_runs()), None)
     if run:                       # work on a copy, so that real marks are never touched
         shutil.copytree(run, temp / run.name, ignore=shutil.ignore_patterns("marks.*"))
     web.TESTS, web.HOSTS = temp, {"localhost:8091"}

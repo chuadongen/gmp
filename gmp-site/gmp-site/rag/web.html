@@ -10,6 +10,7 @@
 * { box-sizing:border-box; min-width:0; }
 [hidden] { display:none !important; }
 body { margin:0; height:100vh; display:grid; grid-template-rows:auto 1fr; color:var(--ink); background:#fff; font:16px/1.55 "Segoe UI",system-ui,sans-serif; overflow-wrap:break-word; }
+select { font:inherit; padding:6px 8px; }
 button, textarea { font:inherit; color:inherit; }
 button { cursor:pointer; background:none; border:0; }
 :focus-visible { outline:3px solid #0a5cff; outline-offset:1px; }
@@ -231,6 +232,16 @@ $("question").onkeydown = event => { if (event.key === "Enter" && !event.shiftKe
 
 /* ---- marking */
 let test = null, now = 0;
+function versionPicker() {
+  const box = el("select", {onchange: async () => {
+    const id = test.items[now].id;           // stay on the same question
+    await queue;
+    test = await (await fetch("/marking?run=" + box.value)).json();
+    go(Math.max(0, test.items.findIndex(item => item.id === id)));
+  }}, ...test.runs.map(r => el("option", {value: r.run, textContent: r.label, selected: r.run === test.run})));
+  box.setAttribute("aria-label", "Which version's answers to show");
+  return el("p", {}, box);
+}
 const MARKS = {"pass": "Pass", "fail": "Fail", "expected answer is wrong": "Expected answer is wrong"};
 function drawPicker() {
   $("picker").replaceChildren(...test.items.map((item, i) => el("button", {title: item.title, onclick: () => go(i)})));
@@ -260,6 +271,7 @@ function go(index) {
   });
   const suggestion = item.suggested ? `Suggested mark: ${item.suggested === "pass" ? "pass" : "fail"}. ${item.why}` : "";
   $("marking").replaceChildren(
+    versionPicker(),
     el("div", {id: "picker"}),
     el("p", {className: "small", textContent: "Suggested fails come first, starting with those that would do most harm."}),
     el("p", {className: "asked", textContent: `${item.id}. ${item.question}`}),

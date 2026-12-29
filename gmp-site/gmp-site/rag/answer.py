@@ -36,7 +36,11 @@ def build_request(question, use_labels=None, use_passages=True):
     """Return (rules, message, passages). This is everything Claude is told."""
     if not use_passages:
         return NO_PASSAGES_RULES, question, []
-    register, other = search(question, use_labels)
+    return compose(question, *search(question, use_labels))
+
+
+def compose(question, register, other):
+    """Put the passages, the rules and the question together."""
     passages = register + other
     blocks = [describe(n, p) for n, p in enumerate(passages, 1)]
     message = "\n\n".join(

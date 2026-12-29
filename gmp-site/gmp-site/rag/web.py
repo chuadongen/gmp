@@ -74,16 +74,22 @@ def read_json(path, default):
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else default
 
 
-def latest_run():
-    runs = sorted(TESTS.glob("run-*/results.json"))
-    return runs[-1].parent if runs else None
+def saved_runs():
+    """The newest ordinary test run first, then any versions made by compare.py."""
+    folders = [p.parent for p in sorted(TESTS.glob("run-*/results.json"))]
+    ordinary = [f for f in folders if "-v" not in f.name]
+    return ordinary[::-1] + [f for f in folders if "-v" in f.name]
 
 
-def marking():
-    """The latest saved test run beside its expected answers. Costs nothing."""
-    run = latest_run()
-    if not run or not QUESTIONS.exists():
+def marking(name=""):
+    """A saved test run beside its expected answers. Costs nothing."""
+    runs = saved_runs()
+    if not runs or not QUESTIONS.exists():
         return {"items": []}
+    run = next((r for r in runs if r.name == name), runs[0])
+    labels = [{"run": r.name, "label": read_json(r / "results.json", {}).get("label")
+               or "Version 1: search, 3 register sections"
+               + ("" if r == runs[0] else f" ({r.name[4:]})")} for r in runs]
     questions = {q["id"]: q for q in read_json(QUESTIONS, {})["questions"]}
     notes, marks = read_json(run / "notes.json", {}), read_json(run / "marks.json", {})
     items = []
@@ -100,7 +106,7 @@ def marking():
     harm = ["High", "Medium", "Low"]
     items.sort(key=lambda i: (i["suggested"] == "pass",
                               harm.index(i["harm"]) if i["harm"] in harm else len(harm)))
-    return {"run": run.name, "items": items}
+    return {"run": run.name, "runs": labels, "items": items}
 
 
 def save_mark(data):
@@ -147,7 +153,7 @@ class Page(BaseHTTPRequestHandler):
         if path == "/":
             self.reply((settings.HERE / "web.html").read_text(encoding="utf-8"), "text/html")
         elif path == "/marking":
-            self.reply(marking())
+            self.reply(marking(urlsplit(self.path).query.removeprefix("run=")))
         elif path.startswith("/site/"):
             self.site(path[len("/site/"):])
         else:

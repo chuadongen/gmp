@@ -76,6 +76,8 @@ Anthropic, so never type real personal details.
 
 To run a whole set of test questions and save the results, see the notes at the top of `run_test.py`.
 `review_page.py` then turns a saved run into one page that puts each sentence beside the source it cites.
+`compare.py` asks the same questions with more search results, and with no search at all (all current content, cached).
+Its answers can be viewed in "Mark the test". The chat page still uses the search.
 Questions and results live in `rag/tests/`, which is kept out of Git.
 
 ## The rules built in
